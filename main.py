@@ -1,44 +1,53 @@
-"""Porch-side testimony from a ring of keys that clicked the lock shut.
-
-The keys get exactly one sentence to plead their case, so this little
-program keeps their statement in one place, checks it stays a single
-sentence, and files it where the contest expects to find it.
-"""
+"""A tiny stage door for keys that have gone method-acting indoors."""
 
 from pathlib import Path
 
-# The defendants, speaking for themselves. The cat food and the old
-# grocery receipt are their whole alibi: to a key, that corner of the
-# hallway looks exactly like being home for the night.
-KEYS_TESTIMONY = (
-    "We only clicked shut because you parked us by the cat food and "
-    "Tuesday's grocery receipt, so honestly we thought the evening "
-    "shift was over."
+REHEARSAL_LINE = (
+    "My keys locked themselves inside for a secret rehearsal as burglar "
+    "alarms, and now they won't come out without applause, rent, and ransom."
 )
-
+CURTAIN_CALL_WORDS = ("rehearsal", "applause", "ransom")
+MIN_CHARS = 110
+MAX_CHARS = 160
 ENTRY_PATH = Path("/output/entry.txt")
 
 
-def check_single_sentence(statement: str) -> None:
-    """Guard the one-sentence rule with checks that survive ``-O``."""
-    endings = sum(statement.count(mark) for mark in ".!?")
-    if endings != 1 or not statement.endswith("."):
-        raise ValueError("the keys get one sentence, and it ends with a period")
-    if not 110 <= len(statement) <= 170:
-        raise ValueError("the excuse must stay tight, between 110 and 170 characters")
+def check_the_excuse(line: str) -> str:
+    """Validate the one-sentence excuse before it goes on stage."""
+    cleaned = line.strip()
+    if not cleaned:
+        raise ValueError("the excuse cannot be an empty stage")
+    if "\n" in cleaned or "\r" in cleaned:
+        raise ValueError("the excuse must stay on one line")
+    if not (MIN_CHARS <= len(cleaned) <= MAX_CHARS):
+        raise ValueError(f"length {len(cleaned)} outside {MIN_CHARS}-{MAX_CHARS}")
+    if cleaned.count(".") != 1 or not cleaned.endswith("."):
+        raise ValueError("exactly one full stop, at the very end")
+    lowered = cleaned.lower()
+    for word in CURTAIN_CALL_WORDS:
+        if word not in lowered:
+            raise ValueError(f"missing curtain-call word: {word}")
+    if "keys" not in lowered or "locked" not in lowered:
+        raise ValueError("the keys must lock themselves in, visibly")
+    # Guard: the burglar-alarm rehearsal must escalate to a ransom demand,
+    # in that order, or the punchline collapses into a plain lockout.
+    if lowered.index("burglar alarms") > lowered.index("ransom"):
+        raise ValueError("rehearsal must come before the ransom demand")
+    if "applause, rent, and ransom" not in lowered:
+        raise ValueError("the captors must demand applause, rent, and ransom")
+    return cleaned
 
 
-def deliver_testimony(statement: str) -> str:
-    """Write the keys' one sentence to the entry file and echo it."""
-    check_single_sentence(statement)
-    ENTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    ENTRY_PATH.write_text(statement + "\n", encoding="utf-8")
-    print(statement)
-    return statement
+def deliver_to_stage_door(line: str, destination: Path = ENTRY_PATH) -> Path:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(line, encoding="utf-8")
+    return destination
 
 
 def main() -> None:
-    deliver_testimony(KEYS_TESTIMONY)
+    excuse = check_the_excuse(REHEARSAL_LINE)
+    deliver_to_stage_door(excuse)
+    print(excuse)
 
 
 if __name__ == "__main__":
